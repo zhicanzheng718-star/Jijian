@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计件工资统计</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f2f2f2;
+    text-align: center;
+    padding: 15px;
+}
+
+.box {
+    background: white;
+    padding: 15px;
+    border-radius: 12px;
+    max-width: 420px;
+    margin: auto;
+}
+
+h2 {
+    margin-bottom: 10px;
+}
+
+input {
+    width: 80%;
+    padding: 12px;
+    font-size: 18px;
+    margin: 6px 0;
+}
+
+button {
+    width: 80%;
+    padding: 12px;
+    font-size: 18px;
+    margin: 6px 0;
+    background: green;
+    color: white;
+    border: none;
+    border-radius: 8px;
+}
+
+.total {
+    font-size: 20px;
+    margin-top: 10px;
+    color: red;
+}
+
+.day {
+    background: #eee;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>📦 计件工资</h2>
+
+<input id="price" type="number" placeholder="输入单价（元/件）">
+<input id="count" type="number" placeholder="输入数量">
+
+<button onclick="add()">➕ 添加</button>
+
+<div class="total">
+今日：<span id="todayCount">0</span>件  
+工资：<span id="todayMoney">0</span>元
+</div>
+
+<button onclick="clearToday()">🗑 清空今天</button>
+
+<div id="list"></div>
+
+</div>
+
+<script>
+
+// 数据
+let data = JSON.parse(localStorage.getItem("data")) || {};
+let price = localStorage.getItem("price") || "";
+
+document.getElementById("price").value = price;
+
+// 获取日期
+function getDate(){
+    return new Date().toLocaleDateString();
+}
+
+// 获取时间
+function getTime(){
+    return new Date().toLocaleTimeString();
+}
+
+// 添加
+function add(){
+    let p = parseFloat(document.getElementById("price").value);
+    let c = parseInt(document.getElementById("count").value);
+
+    if(!p || p<=0){
+        alert("请输入单价");
+        return;
+    }
+
+    if(!c || c<=0){
+        alert("请输入数量");
+        return;
+    }
+
+    price = p;
+    localStorage.setItem("price", price);
+
+    let d = getDate();
+
+    if(!data[d]){
+        data[d] = [];
+    }
+
+    data[d].push({
+        count:c,
+        time:getTime()
+    });
+
+    localStorage.setItem("data", JSON.stringify(data));
+
+    document.getElementById("count").value = "";
+
+    show();
+}
+
+// 显示
+function show(){
+    let today = getDate();
+    let todayData = data[today] || [];
+
+    let total = 0;
+    todayData.forEach(i=> total += i.count);
+
+    let money = (total * price).toFixed(2);
+
+    document.getElementById("todayCount").innerText = total;
+    document.getElementById("todayMoney").innerText = money;
+
+    let html = "";
+
+    for(let d in data){
+        let dayTotal = 0;
+        data[d].forEach(i=> dayTotal += i.count);
+
+        let dayMoney = (dayTotal * price).toFixed(2);
+
+        html += "<div class='day'>";
+        html += "<b>📅 "+d+"</b><br>";
+        html += "总数："+dayTotal+"件 工资："+dayMoney+"元<br>";
+
+        data[d].forEach(i=>{
+            html += "⏰ "+i.time+"："+i.count+"件<br>";
+        });
+
+        html += "</div>";
+    }
+
+    document.getElementById("list").innerHTML = html;
+}
+
+// 清空今天
+function clearToday(){
+    let d = getDate();
+    if(confirm("确定清空今天吗？")){
+        delete data[d];
+        localStorage.setItem("data", JSON.stringify(data));
+        show();
+    }
+}
+
+show();
+
+</script>
+
+</body>
+</html>
